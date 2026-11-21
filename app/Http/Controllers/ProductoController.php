@@ -10,6 +10,7 @@ use App\Models\ProductoLote;
 use App\Models\Sucursal;
 use App\Services\StockService;
 use App\Support\TableSort;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -78,10 +79,18 @@ class ProductoController extends Controller
         $sucursalStockId = $datos['sucursal_stock_id'] ?? null;
         unset($datos['stock_inicial'], $datos['sucursal_stock_id']);
 
-        $producto = Producto::create([
-            ...$datos,
-            'empresa_id' => auth()->user()->empresa_id,
-        ]);
+        try {
+            $producto = Producto::create([
+                ...$datos,
+                'empresa_id' => auth()->user()->empresa_id,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'codigo' => 'Ese código ya existe (puede ser de un producto eliminado). Usá otro código o restaurá el producto anterior.',
+                ]);
+        }
 
         if ($stockInicial !== null && $stockInicial > 0) {
             $sucursalId = $sucursalStockId
@@ -254,10 +263,10 @@ class ProductoController extends Controller
         $datos = $request->validate([
             'codigo' => [
                 'required', 'string', 'max:50',
+                // Incluye soft-deleted: el índice unique en DB también los cuenta.
                 Rule::unique('productos', 'codigo')
                     ->where('empresa_id', auth()->user()->empresa_id)
-                    ->ignore($producto)
-                    ->withoutTrashed(),
+                    ->ignore($producto),
             ],
             'nombre' => ['required', 'string', 'max:255'],
             'descripcion' => ['nullable', 'string'],
