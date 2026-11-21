@@ -13,6 +13,7 @@ use App\Models\Producto;
 use App\Models\Sucursal;
 use App\Models\User;
 use App\Models\Venta;
+use App\Services\CajaSesionResolver;
 use App\Services\Desktop\DesktopLicenseService;
 use App\Services\Mobile\MobileFieldService;
 use App\Services\PresupuestoService;
@@ -169,6 +170,7 @@ class DesktopApiController extends Controller
             'ventas.*.venta_origen_numero' => ['nullable', 'integer', 'min:1'],
         ]);
 
+        $resolver = app(CajaSesionResolver::class);
         $resultados = [];
 
         foreach ($datos['ventas'] as $ventaDatos) {
@@ -180,8 +182,15 @@ class DesktopApiController extends Controller
             }
 
             try {
+                $sesion = $resolver->resolverOExigir(
+                    auth()->user(),
+                    $instalacion->device_name,
+                    isset($ventaDatos['caja_sesion_id']) ? (int) $ventaDatos['caja_sesion_id'] : null,
+                );
+
                 $venta = $this->ventas->crear([
                     ...$ventaDatos,
+                    'caja_sesion_id' => $sesion->id,
                     'origen' => 'desktop',
                     'fecha' => $ventaDatos['fecha'] ?? now()->toIso8601String(),
                 ], auth()->id());

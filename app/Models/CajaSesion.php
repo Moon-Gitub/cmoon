@@ -68,6 +68,7 @@ class CajaSesion extends Model
         }
 
         return static::query()
+            ->where('user_id', $user->id)
             ->where('estado', 'abierta')
             ->whereHas('caja', fn ($q) => $q
                 ->where('sucursal_id', $user->sucursal_id)

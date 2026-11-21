@@ -277,7 +277,10 @@
                     </div>
                 </div>
 
-                <button type="button" @click="abrirPago()" :disabled="! carrito.length"
+                <p x-show="! cajaSesionId && carrito.length" x-cloak class="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    Abrí tu caja en <a href="{{ route('cajas.index') }}" class="font-semibold underline">Comercial → Cajas</a> antes de cobrar.
+                </p>
+                <button type="button" @click="abrirPago()" :disabled="! carrito.length || ! cajaSesionId"
                         class="w-full rounded-xl py-4 text-lg font-bold text-white shadow-lg transition disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
                         :class="esDevolucion ? 'bg-amber-600 shadow-amber-200 hover:bg-amber-700' : 'bg-indigo-600 shadow-indigo-200 hover:bg-indigo-700'"
                         x-text="esDevolucion ? 'DEVOLVER (F12)' : 'COBRAR (F12)'">
@@ -594,7 +597,7 @@
 
                 async init() {
                     window.addEventListener('keydown', (e) => {
-                        if (e.key === 'F12') { e.preventDefault(); if (this.carrito.length) this.abrirPago(); }
+                        if (e.key === 'F12') { e.preventDefault(); if (this.carrito.length && this.cajaSesionId) this.abrirPago(); }
                         if (e.key === 'Enter' && this.modalPago && ! this.procesando) { e.preventDefault(); this.confirmar(); }
                         if (e.key === 'Escape' && this.ventaOk) { this.ventaOk = null; this.$refs.buscador.focus(); }
                     });
@@ -1231,6 +1234,10 @@
                 },
 
                 abrirPago() {
+                    if (! this.cajaSesionId) {
+                        alert('Abrí tu caja en Comercial → Cajas antes de cobrar.');
+                        return;
+                    }
                     const sinPrecio = this.carrito.findIndex(i => ! (Number(i.precio) > 0));
                     if (sinPrecio >= 0) {
                         alert('Hay productos sin precio. Ingresá un importe mayor a 0 en cada ítem.');
@@ -1253,6 +1260,10 @@
                 },
 
                 async confirmar() {
+                    if (! this.cajaSesionId) {
+                        this.errorPago = 'Abrí tu caja en Comercial → Cajas antes de cobrar.';
+                        return;
+                    }
                     if (this.requiereCliente()) {
                         this.errorPago = 'Para cuenta corriente tenés que seleccionar un cliente.';
                         return;

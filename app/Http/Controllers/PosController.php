@@ -195,7 +195,7 @@ class PosController extends Controller
             'uuid' => ['required', 'uuid'],
             'presupuesto_id' => ['nullable', 'exists:presupuestos,id'],
             'sucursal_id' => ['required', 'exists:sucursales,id'],
-            'caja_sesion_id' => ['nullable', 'exists:caja_sesiones,id'],
+            'caja_sesion_id' => ['required', 'integer', 'exists:caja_sesiones,id'],
             'cliente_id' => ['nullable', 'exists:clientes,id'],
             'descuento' => ['nullable', 'numeric', 'min:0'],
             'recargo' => ['nullable', 'numeric', 'min:0'],
@@ -215,14 +215,12 @@ class PosController extends Controller
             'venta_origen_numero' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        if (! empty($datos['caja_sesion_id'])) {
-            $sesionOk = CajaSesion::where('id', $datos['caja_sesion_id'])
-                ->where('user_id', auth()->id())
-                ->where('estado', 'abierta')
-                ->exists();
-            if (! $sesionOk) {
-                return response()->json(['message' => 'La sesión de caja no es válida o está cerrada.'], 422);
-            }
+        $sesionOk = CajaSesion::where('id', $datos['caja_sesion_id'])
+            ->where('user_id', auth()->id())
+            ->where('estado', 'abierta')
+            ->exists();
+        if (! $sesionOk) {
+            return response()->json(['message' => 'La sesión de caja no es válida o está cerrada. Abrí tu caja en Comercial → Cajas.'], 422);
         }
 
         // Sin permiso de editar fecha: siempre now() del servidor (timezone app).
