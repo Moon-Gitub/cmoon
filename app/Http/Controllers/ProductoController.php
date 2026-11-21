@@ -263,10 +263,22 @@ class ProductoController extends Controller
         $datos = $request->validate([
             'codigo' => [
                 'required', 'string', 'max:50',
-                // Incluye soft-deleted: el índice unique en DB también los cuenta.
-                Rule::unique('productos', 'codigo')
-                    ->where('empresa_id', auth()->user()->empresa_id)
-                    ->ignore($producto),
+                function (string $attribute, mixed $value, \Closure $fail) use ($producto): void {
+                    $empresaId = auth()->user()->empresa_id;
+                    $duplicado = Producto::withTrashed()
+                        ->where('empresa_id', $empresaId)
+                        ->where('codigo', $value)
+                        ->when($producto?->exists, fn ($q) => $q->where('id', '!=', $producto->id))
+                        ->first();
+                    if (! $duplicado) {
+                        return;
+                    }
+                    if ($duplicado->trashed()) {
+                        $fail("Este código pertenece al producto eliminado «{$duplicado->nombre}». Usá Importar CSV con el mismo código para restaurarlo y actualizarlo.");
+                    } else {
+                        $fail('El código ya está en uso por otro producto.');
+                    }
+                },
             ],
             'nombre' => ['required', 'string', 'max:255'],
             'descripcion' => ['nullable', 'string'],
