@@ -79,11 +79,27 @@ class ProductoController extends Controller
         $sucursalStockId = $datos['sucursal_stock_id'] ?? null;
         unset($datos['stock_inicial'], $datos['sucursal_stock_id']);
 
+        $empresaId = auth()->user()->empresa_id;
+        $existente = Producto::withTrashed()
+            ->where('empresa_id', $empresaId)
+            ->where('codigo', $datos['codigo'])
+            ->first();
+
+        $reactivado = false;
         try {
-            $producto = Producto::create([
-                ...$datos,
-                'empresa_id' => auth()->user()->empresa_id,
-            ]);
+            if ($existente && ($existente->trashed() || ! $existente->activo)) {
+                // Mismo código que un producto inactivo/eliminado: restaurar y actualizar
+                // (si no, la caja cree que "no existe" e intenta darlo de alta otra vez).
+                $existente->restore();
+                $existente->fill([...$datos, 'activo' => true])->save();
+                $producto = $existente->fresh();
+                $reactivado = true;
+            } else {
+                $producto = Producto::create([
+                    ...$datos,
+                    'empresa_id' => $empresaId,
+                ]);
+            }
         } catch (UniqueConstraintViolationException) {
             return back()
                 ->withInput()
@@ -101,13 +117,16 @@ class ProductoController extends Controller
                     $producto,
                     (int) $sucursalId,
                     (float) $stockInicial,
-                    'Stock inicial al crear producto'
+                    $reactivado ? 'Stock al reactivar producto' : 'Stock inicial al crear producto'
                 );
             }
         }
 
-        return redirect()->route('productos.index')
-            ->with('ok', "Producto {$producto->nombre} creado.");
+        $mensaje = $reactivado
+            ? "Producto {$producto->nombre} reactivado (el código ya existía inactivo o eliminado)."
+            : "Producto {$producto->nombre} creado.";
+
+        return redirect()->route('productos.index')->with('ok', $mensaje);
     }
 
     public function edit(Producto $producto): View
@@ -273,11 +292,11 @@ class ProductoController extends Controller
                     if (! $duplicado) {
                         return;
                     }
-                    if ($duplicado->trashed()) {
-                        $fail("Este código pertenece al producto eliminado «{$duplicado->nombre}». Usá Importar CSV con el mismo código para restaurarlo y actualizarlo.");
-                    } else {
-                        $fail('El código ya está en uso por otro producto.');
+                    // Inactivo o soft-deleted: se permite; store() lo reactiva/restaura.
+                    if ($duplicado->trashed() || ! $duplicado->activo) {
+                        return;
                     }
+                    $fail('El código ya está en uso por otro producto.');
                 },
             ],
             'nombre' => ['required', 'string', 'max:255'],

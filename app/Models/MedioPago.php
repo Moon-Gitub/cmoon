@@ -21,6 +21,11 @@ class MedioPago extends Model
         ];
     }
 
+    public function esEfectivo(): bool
+    {
+        return $this->tipo === 'efectivo';
+    }
+
     public function esCuentaCorriente(): bool
     {
         return $this->tipo === 'cuenta_corriente';

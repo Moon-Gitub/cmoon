@@ -112,7 +112,11 @@ class ProveedorCuentaCorrienteService
                 ]);
             }
 
-            if ($cajaSesionId && $montoNeto > 0 && ! $bonificacion) {
+            // Solo el efectivo sale del cajón: un pago por transferencia/MP/etc. no debe
+            // restar del efectivo esperado del cierre (daba sobrantes ficticios).
+            $saleDelCajon = $medioPagoId && MedioPago::find($medioPagoId)?->esEfectivo();
+
+            if ($cajaSesionId && $saleDelCajon && $montoNeto > 0 && ! $bonificacion) {
                 CajaMovimiento::create([
                     'caja_sesion_id' => $cajaSesionId,
                     'user_id' => $user->id,
