@@ -42,6 +42,10 @@ services:
       LOG_CHANNEL: stderr
       APP_LOCALE: es
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      COMMERCE_API_TOKEN: ${COMMERCE_API_TOKEN:-}
+      COMMERCE_EMPRESA_ID: ${COMMERCE_EMPRESA_ID:-}
+      COMMERCE_SUCURSAL_ID: ${COMMERCE_SUCURSAL_ID:-}
+      COMMERCE_APPLY_STOCK_UPDATES: ${COMMERCE_APPLY_STOCK_UPDATES:-true}
       AUTORUN_ENABLED: "true"   # corre migraciones y cachea config al iniciar
     healthcheck:
       # Sin "test": usa el healthcheck de la imagen, solo cambia la frecuencia.
