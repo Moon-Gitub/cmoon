@@ -66,3 +66,18 @@ Route::prefix('v1')->group(function () {
         });
     });
 });
+
+/*
+|--------------------------------------------------------------------------
+| Commerce Hub API v1 (Bearer estático COMMERCE_API_TOKEN)
+|--------------------------------------------------------------------------
+*/
+Route::prefix('commerce/v1')
+    ->middleware([\App\Http\Middleware\EnsureCommerceApiToken::class, 'throttle:api'])
+    ->group(function () {
+        Route::get('/capabilities', [\App\Http\Controllers\Api\Commerce\CommerceShopifyController::class, 'capabilities']);
+        Route::post('/shopify/events', [\App\Http\Controllers\Api\Commerce\CommerceShopifyController::class, 'receiveEvent']);
+        Route::match(['post', 'put'], '/shopify/orders', [\App\Http\Controllers\Api\Commerce\CommerceShopifyController::class, 'receiveOrder']);
+        Route::post('/shopify/products', [\App\Http\Controllers\Api\Commerce\CommerceShopifyController::class, 'receiveProduct']);
+        Route::post('/shopify/inventory', [\App\Http\Controllers\Api\Commerce\CommerceShopifyController::class, 'receiveInventory']);
+    });
